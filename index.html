@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Stopwatch / Countdown</title>
+ 
+</head>
+<style>body {
+  margin: 0;
+  font-family: 'Courier New', monospace;
+  background-color: #000;
+  color: #0f0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.container {
+  background-color: #111;
+  border: 2px solid #0f0;
+  padding: 30px;
+  border-radius: 15px;
+  box-shadow: 0 0 20px #0f0;
+  text-align: center;
+  width: 90%;
+  max-width: 400px;
+}
+
+h1 {
+  color: #0f0;
+  font-size: 1.5rem;
+  margin-bottom: 20px;
+}
+
+#display {
+  font-size: 3.5rem;
+  font-weight: bold;
+  margin: 20px 0;
+  color: rgb(253, 253, 253);
+  text-shadow: 0 0 10px rgb(253, 255, 253);
+  letter-spacing: 3px;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.buttons button,
+#countdownInput button {
+  background-color: #000;
+  border: 1px solid #0f0;
+  color: rgb(215, 215, 215);
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.buttons button:hover,
+#countdownInput button:hover {
+  background-color: rgb(255, 255, 255);
+  color: #000;
+}
+
+#countdownInput {
+  margin-top: 10px;
+}
+
+#countdownInput input {
+  width: 60px;
+  padding: 8px;
+  margin: 5px;
+  background-color: #000;
+  color: rgb(192, 132, 73);
+  border: 1px solid #0f0;
+  border-radius: 5px;
+  text-align: center;
+}
+
+#laps {
+  list-style: none;
+  padding: 0;
+  max-height: 200px;
+  overflow-y: auto;
+  text-align: left;
+  margin-top: 20px;
+}
+
+#laps li {
+  border-bottom: 1px dashed #0f0;
+  padding: 5px;
+  font-family: monospace;
+}
+</style>
+<body>
+  <div class="container">
+    <h1 id="modeTitle">Stopwatch</h1>
+
+    <div id="display">00:00:00</div>
+
+    <div class="buttons">
+      <button onclick="start()">Start</button>
+      <button onclick="stop()">Stop</button>
+      <button onclick="reset()">Reset</button>
+      <button onclick="recordLap()" id="lapBtn">Lap</button>
+      <button onclick="toggleMode()">Switch Mode</button>
+    </div>
+
+    <!-- Countdown input -->
+    <div id="countdownInput" style="display: none;">
+      <input type="number" id="inputMinutes" placeholder="Minutes" min="0">
+      <input type="number" id="inputSeconds" placeholder="Seconds" min="0">
+      <button onclick="setCountdown()">Set</button>
+    </div>
+
+    <!-- Lap list -->
+    <ul id="laps"></ul>
+  </div>
+
+  <script>
+let [hours, minutes, seconds] = [0, 0, 0];
+let display = document.getElementById("display");
+let timer = null;
+let isCountdown = false;
+let countdownTotalSeconds = 0;
+
+function updateDisplay() {
+  let h = hours < 10 ? "0" + hours : hours;
+  let m = minutes < 10 ? "0" + minutes : minutes;
+  let s = seconds < 10 ? "0" + seconds : seconds;
+  display.innerText = `${h}:${m}:${s}`;
+}
+
+function stopwatch() {
+  seconds++;
+  if (seconds === 60) {
+    seconds = 0;
+    minutes++;
+  }
+  if (minutes === 60) {
+    minutes = 0;
+    hours++;
+  }
+  updateDisplay();
+}
+
+function countdown() {
+  if (countdownTotalSeconds <= 0) {
+    stop();
+    alert("Countdown finished!");
+    return;
+  }
+  countdownTotalSeconds--;
+  hours = Math.floor(countdownTotalSeconds / 3600);
+  minutes = Math.floor((countdownTotalSeconds % 3600) / 60);
+  seconds = countdownTotalSeconds % 60;
+  updateDisplay();
+}
+
+function start() {
+  if (timer !== null) return;
+  timer = setInterval(isCountdown ? countdown : stopwatch, 1000);
+}
+
+function stop() {
+  clearInterval(timer);
+  timer = null;
+}
+
+function reset() {
+  stop();
+  [hours, minutes, seconds] = [0, 0, 0];
+  countdownTotalSeconds = 0;
+  updateDisplay();
+  document.getElementById("laps").innerHTML = "";
+}
+
+function recordLap() {
+  if (isCountdown || (hours === 0 && minutes === 0 && seconds === 0)) return;
+  const lapTime = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+  const lapList = document.getElementById("laps");
+  const li = document.createElement("li");
+  li.textContent = `Lap: ${lapTime}`;
+  lapList.appendChild(li);
+}
+
+function toggleMode() {
+  reset();
+  isCountdown = !isCountdown;
+
+  document.getElementById("modeTitle").innerText = isCountdown ? "Countdown Timer" : "Stopwatch";
+  document.getElementById("lapBtn").style.display = isCountdown ? "none" : "inline-block";
+  document.getElementById("countdownInput").style.display = isCountdown ? "block" : "none";
+}
+
+function setCountdown() {
+  const min = parseInt(document.getElementById("inputMinutes").value) || 0;
+  const sec = parseInt(document.getElementById("inputSeconds").value) || 0;
+  countdownTotalSeconds = min * 60 + sec;
+  hours = Math.floor(countdownTotalSeconds / 3600);
+  minutes = Math.floor((countdownTotalSeconds % 3600) / 60);
+  seconds = countdownTotalSeconds % 60;
+  updateDisplay();
+}
+
+function pad(unit) {
+  return unit < 10 ? "0" + unit : unit;
+}
+</script>
+</body>
+</html>
